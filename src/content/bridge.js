@@ -346,6 +346,33 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     getStorageUsed().then(size => sendResponse({ size })).catch(err => sendResponse({ error: err.message }));
     return true;
   }
+
+  // Handle auto-detected video from webRequest API
+  if (message.type === 'VIDEO_DETECTED') {
+    console.log('[TG Export Bridge] Video detected:', message.documentId);
+
+    // Check if we already have this video
+    getAllVideos().then(videos => {
+      const existing = videos.find(v => v.documentId === message.documentId);
+      if (existing && existing.progress === 100) {
+        console.log('[TG Export Bridge] Video already complete, skipping');
+        return;
+      }
+
+      // Trigger automatic fetch via content script
+      const requestId = 'auto-' + Date.now().toString();
+      window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
+        detail: {
+          documentId: message.documentId,
+          streamParams: message.streamParams,
+          requestId
+        }
+      }));
+    });
+
+    sendResponse({ success: true });
+    return true;
+  }
 });
 
 // Listen for fetch results from MAIN world

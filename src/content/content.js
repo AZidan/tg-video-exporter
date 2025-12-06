@@ -42,6 +42,7 @@
       if (typeof url === 'string') {
         const documentId = extractDocIdFromUrl(url);
         if (documentId) {
+          console.log('[TG Export] Intercepted fetch:', url.slice(0, 100));
           const clone = response.clone();
           processVideoResponse(documentId, clone);
         }
@@ -51,6 +52,72 @@
     }
 
     return response;
+  };
+
+  // Also intercept XMLHttpRequest for video requests
+  const originalXHROpen = XMLHttpRequest.prototype.open;
+  const originalXHRSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+    this._tgUrl = url;
+    this._tgDocId = extractDocIdFromUrl(url);
+    if (this._tgDocId) {
+      console.log('[TG Export] XHR open:', url.slice(0, 100));
+    }
+    return originalXHROpen.call(this, method, url, ...rest);
+  };
+
+  XMLHttpRequest.prototype.send = function(...args) {
+    if (this._tgDocId) {
+      this.addEventListener('load', () => {
+        try {
+          const contentRange = this.getResponseHeader('content-range');
+          if (contentRange && this.response) {
+            const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+)/);
+            if (rangeMatch) {
+              const start = parseInt(rangeMatch[1], 10);
+              const end = parseInt(rangeMatch[2], 10);
+              const total = parseInt(rangeMatch[3], 10);
+
+              console.log('[TG Export] XHR captured chunk:', this._tgDocId, `${start}-${end}/${total}`);
+
+              // Convert response to ArrayBuffer
+              let arrayBuffer;
+              if (this.response instanceof ArrayBuffer) {
+                arrayBuffer = this.response;
+              } else if (this.response instanceof Blob) {
+                this.response.arrayBuffer().then(ab => {
+                  window.postMessage({
+                    type: 'TG_VIDEO_CHUNK',
+                    documentId: this._tgDocId,
+                    start,
+                    end,
+                    total,
+                    data: ab
+                  }, '*', [ab]);
+                });
+                return;
+              } else {
+                console.log('[TG Export] XHR response type:', typeof this.response, this.responseType);
+                return;
+              }
+
+              window.postMessage({
+                type: 'TG_VIDEO_CHUNK',
+                documentId: this._tgDocId,
+                start,
+                end,
+                total,
+                data: arrayBuffer
+              }, '*', [arrayBuffer]);
+            }
+          }
+        } catch (e) {
+          console.debug('[TG Export] XHR processing error:', e);
+        }
+      });
+    }
+    return originalXHRSend.apply(this, args);
   };
 
   async function processVideoResponse(documentId, response) {
@@ -190,6 +257,96 @@
       }));
     }
   });
+
+  // Monitor video elements for blob URLs (Telegram creates blob: URLs for videos)
+  function observeVideoElements() {
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (node.nodeName === 'VIDEO') {
+            monitorVideo(node);
+          } else if (node.querySelectorAll) {
+            node.querySelectorAll('video').forEach(monitorVideo);
+          }
+        }
+      }
+    });
+
+    observer.observe(document.body || document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+
+    // Also check existing videos
+    document.querySelectorAll('video').forEach(monitorVideo);
+  }
+
+  const monitoredVideos = new WeakSet();
+
+  // Track videos we've already started fetching
+  const fetchingVideos = new Set();
+
+  function monitorVideo(video) {
+    if (monitoredVideos.has(video)) return;
+    monitoredVideos.add(video);
+
+    const src = video.src || '';
+    console.log('[TG Export] Found video element:', src || '(no src yet)');
+
+    // Try to extract document ID and start fetch
+    if (src) {
+      tryAutoFetch(src);
+    }
+
+    // Watch for src changes
+    const srcObserver = new MutationObserver(() => {
+      if (video.src) {
+        console.log('[TG Export] Video src changed:', video.src.slice(0, 100));
+        tryAutoFetch(video.src);
+      }
+    });
+    srcObserver.observe(video, { attributes: true, attributeFilter: ['src'] });
+
+    // Also listen for when video starts playing
+    video.addEventListener('loadstart', () => {
+      const videoSrc = video.src || video.currentSrc || '';
+      console.log('[TG Export] Video loadstart:', videoSrc.slice(0, 100));
+      if (videoSrc) {
+        tryAutoFetch(videoSrc);
+      }
+    });
+  }
+
+  function tryAutoFetch(url) {
+    const documentId = extractDocIdFromUrl(url);
+    if (!documentId) return;
+
+    // Don't fetch the same video twice
+    if (fetchingVideos.has(documentId)) {
+      console.log('[TG Export] Already fetching:', documentId);
+      return;
+    }
+
+    console.log('[TG Export] Auto-fetch triggered for:', documentId);
+    fetchingVideos.add(documentId);
+
+    // Dispatch event to trigger the fetch (same as manual fetch)
+    const requestId = 'auto-' + Date.now().toString();
+    window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
+      detail: {
+        documentId,
+        streamParams: null,
+        requestId
+      }
+    }));
+  }
+
+  // Start observing when DOM is ready
+  if (document.body) {
+    observeVideoElements();
+  } else {
+    document.addEventListener('DOMContentLoaded', observeVideoElements);
+  }
 
   console.log('[TG Export] Content script loaded in MAIN world');
 })();
