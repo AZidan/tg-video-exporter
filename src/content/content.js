@@ -318,7 +318,33 @@
   }
 
   function tryAutoFetch(url) {
-    const documentId = extractDocIdFromUrl(url);
+    // Extract document ID - check both progressive and stream URL patterns
+    let documentId = null;
+    let streamParams = null;
+
+    // Pattern 1: /a/progressive/document{ID}
+    const progressiveMatch = url.match(PROGRESSIVE_URL_PATTERN);
+    if (progressiveMatch) {
+      documentId = progressiveMatch[1];
+    }
+
+    // Pattern 2: /k/stream/{JSON}
+    if (!documentId) {
+      const streamMatch = url.match(STREAM_URL_PATTERN);
+      if (streamMatch) {
+        try {
+          const params = JSON.parse(decodeURIComponent(streamMatch[1]));
+          if (params.location && params.location.id) {
+            documentId = params.location.id;
+            streamParams = params;
+            console.log('[TG Export] Detected stream URL with params:', params.fileName || documentId);
+          }
+        } catch (e) {
+          console.debug('[TG Export] Failed to parse stream URL');
+        }
+      }
+    }
+
     if (!documentId) return;
 
     // Don't fetch the same video twice
@@ -327,7 +353,7 @@
       return;
     }
 
-    console.log('[TG Export] Auto-fetch triggered for:', documentId);
+    console.log('[TG Export] Auto-fetch triggered for:', documentId, streamParams ? '(with stream params)' : '');
     fetchingVideos.add(documentId);
 
     // Dispatch event to trigger the fetch (same as manual fetch)
@@ -335,7 +361,7 @@
     window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
       detail: {
         documentId,
-        streamParams: null,
+        streamParams,
         requestId
       }
     }));

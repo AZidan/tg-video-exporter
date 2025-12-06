@@ -88,6 +88,14 @@ async function loadVideos() {
     const videos = await chrome.runtime.sendMessage({ type: 'GET_VIDEOS' });
     renderVideos(videos || []);
     updateStorageInfo();
+
+    // Auto-start polling if there are incomplete videos
+    const hasIncomplete = videos && videos.some(v => (v.progress || 0) < 100);
+    if (hasIncomplete && !pollInterval) {
+      startPolling();
+    } else if (!hasIncomplete && pollInterval) {
+      stopPolling();
+    }
   } catch (err) {
     console.error('Error loading videos:', err);
   }
