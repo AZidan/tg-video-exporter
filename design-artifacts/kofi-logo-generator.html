@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZ Toolbox - Ko-fi Logo Generator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    h1 { margin-bottom: 10px; font-size: 24px; }
+    p { color: #888; margin-bottom: 30px; }
+    .preview-container {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 40px;
+    }
+    .preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    .preview-label {
+      font-size: 14px;
+      color: #888;
+    }
+    .preview-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-box.dark {
+      background: #2d2d2d;
+    }
+    .controls {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #0088cc;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #006699;
+    }
+    .btn-secondary {
+      background: #333;
+      color: white;
+    }
+    .btn-secondary:hover {
+      background: #444;
+    }
+    canvas { display: none; }
+    .svg-code {
+      margin-top: 40px;
+      max-width: 800px;
+      width: 100%;
+    }
+    .svg-code h3 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .svg-code pre {
+      background: #0d0d1a;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .svg-code code {
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <h1>AZ Toolbox Logo</h1>
+  <p>Productivity & Tools Logo for Ko-fi</p>
+
+  <div class="preview-container">
+    <div class="preview">
+      <div class="preview-box" style="width: 200px; height: 200px;">
+        <svg id="logo-main" width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background Circle -->
+          <circle cx="80" cy="80" r="76" fill="#0088cc"/>
+
+          <!-- Toolbox Body -->
+          <rect x="35" y="70" width="90" height="50" rx="6" fill="#fff"/>
+
+          <!-- Toolbox Handle -->
+          <path d="M55 70V60C55 54.477 59.477 50 65 50H95C100.523 50 105 54.477 105 60V70" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+
+          <!-- Toolbox Dividers -->
+          <line x1="65" y1="70" x2="65" y2="120" stroke="#0088cc" stroke-width="3"/>
+          <line x1="95" y1="70" x2="95" y2="120" stroke="#0088cc" stroke-width="3"/>
+
+          <!-- Wrench Icon (left compartment) -->
+          <path d="M50 85L50 105" stroke="#0088cc" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="85" r="5" fill="#0088cc"/>
+
+          <!-- Gear Icon (center compartment) -->
+          <circle cx="80" cy="95" r="10" stroke="#0088cc" stroke-width="3" fill="none"/>
+          <circle cx="80" cy="95" r="4" fill="#0088cc"/>
+
+          <!-- Lightning Bolt (right compartment - productivity) -->
+          <path d="M110 83L105 95H112L107 107" stroke="#0088cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="preview-label">Light Background</span>
+    </div>
+
+    <div class="preview">
+      <div class="preview-box dark" style="width: 200px; height: 200px;">
+        <svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="80" r="76" fill="#0088cc"/>
+          <rect x="35" y="70" width="90" height="50" rx="6" fill="#fff"/>
+          <path d="M55 70V60C55 54.477 59.477 50 65 50H95C100.523 50 105 54.477 105 60V70" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="65" y1="70" x2="65" y2="120" stroke="#0088cc" stroke-width="3"/>
+          <line x1="95" y1="70" x2="95" y2="120" stroke="#0088cc" stroke-width="3"/>
+          <path d="M50 85L50 105" stroke="#0088cc" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="85" r="5" fill="#0088cc"/>
+          <circle cx="80" cy="95" r="10" stroke="#0088cc" stroke-width="3" fill="none"/>
+          <circle cx="80" cy="95" r="4" fill="#0088cc"/>
+          <path d="M110 83L105 95H112L107 107" stroke="#0088cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="preview-label">Dark Background</span>
+    </div>
+
+    <div class="preview">
+      <div class="preview-box" style="width: 100px; height: 100px;">
+        <svg width="64" height="64" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="80" r="76" fill="#0088cc"/>
+          <rect x="35" y="70" width="90" height="50" rx="6" fill="#fff"/>
+          <path d="M55 70V60C55 54.477 59.477 50 65 50H95C100.523 50 105 54.477 105 60V70" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="65" y1="70" x2="65" y2="120" stroke="#0088cc" stroke-width="3"/>
+          <line x1="95" y1="70" x2="95" y2="120" stroke="#0088cc" stroke-width="3"/>
+          <path d="M50 85L50 105" stroke="#0088cc" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="85" r="5" fill="#0088cc"/>
+          <circle cx="80" cy="95" r="10" stroke="#0088cc" stroke-width="3" fill="none"/>
+          <circle cx="80" cy="95" r="4" fill="#0088cc"/>
+          <path d="M110 83L105 95H112L107 107" stroke="#0088cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="preview-label">Small (64px)</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-primary" onclick="downloadPNG(512)">Download PNG (512px)</button>
+    <button class="btn-primary" onclick="downloadPNG(256)">Download PNG (256px)</button>
+    <button class="btn-secondary" onclick="downloadPNG(128)">Download PNG (128px)</button>
+    <button class="btn-secondary" onclick="downloadSVG()">Download SVG</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="svg-code">
+    <h3>SVG Code</h3>
+    <pre><code>&lt;svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg"&gt;
+  &lt;!-- Background Circle --&gt;
+  &lt;circle cx="80" cy="80" r="76" fill="#0088cc"/&gt;
+
+  &lt;!-- Toolbox Body --&gt;
+  &lt;rect x="35" y="70" width="90" height="50" rx="6" fill="#fff"/&gt;
+
+  &lt;!-- Toolbox Handle --&gt;
+  &lt;path d="M55 70V60C55 54.477 59.477 50 65 50H95C100.523 50 105 54.477 105 60V70"
+        stroke="#fff" stroke-width="8" stroke-linecap="round"/&gt;
+
+  &lt;!-- Toolbox Dividers --&gt;
+  &lt;line x1="65" y1="70" x2="65" y2="120" stroke="#0088cc" stroke-width="3"/&gt;
+  &lt;line x1="95" y1="70" x2="95" y2="120" stroke="#0088cc" stroke-width="3"/&gt;
+
+  &lt;!-- Wrench Icon (left) --&gt;
+  &lt;path d="M50 85L50 105" stroke="#0088cc" stroke-width="4" stroke-linecap="round"/&gt;
+  &lt;circle cx="50" cy="85" r="5" fill="#0088cc"/&gt;
+
+  &lt;!-- Gear Icon (center) --&gt;
+  &lt;circle cx="80" cy="95" r="10" stroke="#0088cc" stroke-width="3" fill="none"/&gt;
+  &lt;circle cx="80" cy="95" r="4" fill="#0088cc"/&gt;
+
+  &lt;!-- Lightning Bolt (right - productivity) --&gt;
+  &lt;path d="M110 83L105 95H112L107 107" stroke="#0088cc" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/&gt;
+&lt;/svg&gt;</code></pre>
+  </div>
+
+  <script>
+    function downloadPNG(size) {
+      const svg = document.getElementById('logo-main');
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = size;
+      canvas.height = size;
+
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+
+        const link = document.createElement('a');
+        link.download = `aztoolbox-logo-${size}px.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+      img.src = url;
+    }
+
+    function downloadSVG() {
+      const svg = document.getElementById('logo-main');
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.download = 'aztoolbox-logo.svg';
+      link.href = url;
+      link.click();
+
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
