@@ -1,41 +1,349 @@
 /**
  * Bridge script running in ISOLATED world
- * Listens for events from MAIN world and forwards to background
+ * Stores video chunks directly to IndexedDB to avoid message size limits
  */
 
-// Forward video chunks to background
-window.addEventListener('tg-video-chunk', (event) => {
-  const { documentId, start, end, total, data } = event.detail;
+const DB_NAME = 'tg-video-export';
+const DB_VERSION = 1;
+const STORE_VIDEOS = 'videos';
+const STORE_CHUNKS = 'chunks';
 
-  chrome.runtime.sendMessage({
-    type: 'VIDEO_CHUNK',
-    documentId,
-    start,
-    end,
-    total,
-    data
-  }).catch(err => {
-    console.debug('[TG Export Bridge] Error sending message:', err);
+let db = null;
+
+// Initialize IndexedDB
+async function initDB() {
+  if (db) return db;
+
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+
+    request.onupgradeneeded = (event) => {
+      const database = event.target.result;
+
+      if (!database.objectStoreNames.contains(STORE_VIDEOS)) {
+        const videoStore = database.createObjectStore(STORE_VIDEOS, { keyPath: 'documentId' });
+        videoStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+
+      if (!database.objectStoreNames.contains(STORE_CHUNKS)) {
+        const chunkStore = database.createObjectStore(STORE_CHUNKS, { keyPath: ['documentId', 'start'] });
+        chunkStore.createIndex('documentId', 'documentId', { unique: false });
+      }
+    };
   });
+}
+
+// Save video metadata
+async function saveVideoMeta(documentId, totalSize) {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_VIDEOS], 'readwrite');
+    const store = tx.objectStore(STORE_VIDEOS);
+
+    const getRequest = store.get(documentId);
+    getRequest.onsuccess = () => {
+      const existing = getRequest.result;
+      const video = existing || {
+        documentId,
+        totalSize,
+        createdAt: Date.now()
+      };
+
+      if (!existing) {
+        video.totalSize = totalSize;
+      }
+
+      store.put(video);
+    };
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Save a chunk
+async function saveChunk(documentId, start, end, data) {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_CHUNKS], 'readwrite');
+    const store = tx.objectStore(STORE_CHUNKS);
+
+    store.put({
+      documentId,
+      start,
+      end,
+      data: new Uint8Array(data),
+      size: end - start + 1
+    });
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Get all videos with progress
+async function getAllVideos() {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_VIDEOS, STORE_CHUNKS], 'readonly');
+    const videoStore = tx.objectStore(STORE_VIDEOS);
+
+    const videos = [];
+    const videoRequest = videoStore.openCursor();
+
+    videoRequest.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        videos.push(cursor.value);
+        cursor.continue();
+      }
+    };
+
+    tx.oncomplete = async () => {
+      for (const video of videos) {
+        const chunks = await getChunksForVideo(video.documentId);
+        video.bytesDownloaded = chunks.reduce((sum, c) => sum + c.size, 0);
+        video.progress = video.totalSize > 0
+          ? Math.round((video.bytesDownloaded / video.totalSize) * 100)
+          : 0;
+      }
+      resolve(videos);
+    };
+
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Get chunks for a video
+async function getChunksForVideo(documentId) {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_CHUNKS], 'readonly');
+    const store = tx.objectStore(STORE_CHUNKS);
+    const index = store.index('documentId');
+
+    const chunks = [];
+    const request = index.openCursor(IDBKeyRange.only(documentId));
+
+    request.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        chunks.push(cursor.value);
+        cursor.continue();
+      }
+    };
+
+    tx.oncomplete = () => {
+      chunks.sort((a, b) => a.start - b.start);
+      resolve(chunks);
+    };
+
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Export video - creates blob and triggers download directly
+async function exportVideo(documentId) {
+  try {
+    await initDB();
+
+    const videos = await getAllVideos();
+    const video = videos.find(v => v.documentId === documentId);
+
+    if (!video) {
+      return { error: 'Video not found' };
+    }
+
+    const chunks = await getChunksForVideo(documentId);
+    if (chunks.length === 0) {
+      return { error: 'No chunks found' };
+    }
+
+    const totalBytesDownloaded = chunks.reduce((sum, c) => sum + c.size, 0);
+    if (totalBytesDownloaded < video.totalSize) {
+      return { error: 'Video incomplete' };
+    }
+
+    console.log('[TG Export] Merging', chunks.length, 'chunks, total size:', video.totalSize);
+
+    // Merge chunks
+    const mergedBuffer = new Uint8Array(video.totalSize);
+    for (const chunk of chunks) {
+      // Ensure data is Uint8Array (IndexedDB may return different typed array views)
+      const chunkData = chunk.data instanceof Uint8Array
+        ? chunk.data
+        : new Uint8Array(chunk.data.buffer || chunk.data);
+      mergedBuffer.set(chunkData, chunk.start);
+    }
+
+    console.log('[TG Export] Creating blob...');
+
+    // Create blob and trigger download
+    const blob = new Blob([mergedBuffer], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+
+    console.log('[TG Export] Triggering download...');
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `telegram-video-${documentId.slice(0, 8)}.mp4`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // Cleanup after a short delay
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    return { success: true, size: video.totalSize };
+  } catch (err) {
+    console.error('[TG Export] Export error:', err);
+    return { error: err.message || 'Export failed' };
+  }
+}
+
+// Delete a video
+async function deleteVideo(documentId) {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_VIDEOS, STORE_CHUNKS], 'readwrite');
+    const videoStore = tx.objectStore(STORE_VIDEOS);
+    const chunkStore = tx.objectStore(STORE_CHUNKS);
+
+    videoStore.delete(documentId);
+
+    const index = chunkStore.index('documentId');
+    const request = index.openCursor(IDBKeyRange.only(documentId));
+
+    request.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        cursor.delete();
+        cursor.continue();
+      }
+    };
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Clear all
+async function clearAll() {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_VIDEOS, STORE_CHUNKS], 'readwrite');
+    tx.objectStore(STORE_VIDEOS).clear();
+    tx.objectStore(STORE_CHUNKS).clear();
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Get storage used
+async function getStorageUsed() {
+  await initDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_CHUNKS], 'readonly');
+    const store = tx.objectStore(STORE_CHUNKS);
+
+    let totalSize = 0;
+    const request = store.openCursor();
+
+    request.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        totalSize += cursor.value.size;
+        cursor.continue();
+      }
+    };
+
+    tx.oncomplete = () => resolve(totalSize);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Listen for messages from MAIN world via postMessage
+window.addEventListener('message', async (event) => {
+  if (event.source !== window) return;
+
+  const { type, documentId, start, end, total, totalSize, data } = event.data;
+
+  if (type === 'TG_VIDEO_META') {
+    try {
+      await saveVideoMeta(documentId, totalSize);
+    } catch (err) {
+      console.error('[TG Export Bridge] Error saving meta:', err);
+    }
+  }
+
+  if (type === 'TG_VIDEO_CHUNK') {
+    try {
+      await saveVideoMeta(documentId, total);
+      await saveChunk(documentId, start, end, data);
+      console.log('[TG Export Bridge] Saved chunk:', documentId, `${start}-${end}`);
+    } catch (err) {
+      console.error('[TG Export Bridge] Error saving chunk:', err);
+    }
+  }
 });
 
 // Track pending fetch requests
 const pendingFetches = new Map();
 
-// Listen for manual fetch requests from background/popup
+// Listen for messages from background/popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'START_MANUAL_FETCH') {
     const requestId = Date.now().toString();
-
-    // Store the callback
     pendingFetches.set(requestId, sendResponse);
 
-    // Dispatch to MAIN world content script
     window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
-      detail: { documentId: message.documentId, requestId }
+      detail: {
+        documentId: message.documentId,
+        streamParams: message.streamParams,
+        requestId
+      }
     }));
 
-    // Return true to indicate async response
+    return true;
+  }
+
+  if (message.type === 'BRIDGE_GET_VIDEOS') {
+    getAllVideos().then(sendResponse).catch(err => sendResponse({ error: err.message }));
+    return true;
+  }
+
+  if (message.type === 'BRIDGE_EXPORT_VIDEO') {
+    exportVideo(message.documentId).then(sendResponse).catch(err => sendResponse({ error: err.message }));
+    return true;
+  }
+
+  if (message.type === 'BRIDGE_DELETE_VIDEO') {
+    deleteVideo(message.documentId).then(() => sendResponse({ success: true })).catch(err => sendResponse({ error: err.message }));
+    return true;
+  }
+
+  if (message.type === 'BRIDGE_CLEAR_ALL') {
+    clearAll().then(() => sendResponse({ success: true })).catch(err => sendResponse({ error: err.message }));
+    return true;
+  }
+
+  if (message.type === 'BRIDGE_GET_STORAGE_USED') {
+    getStorageUsed().then(size => sendResponse({ size })).catch(err => sendResponse({ error: err.message }));
     return true;
   }
 });
@@ -55,4 +363,9 @@ window.addEventListener('tg-fetch-result', (event) => {
   }
 });
 
-console.log('[TG Export] Bridge script loaded');
+// Initialize DB on load
+initDB().then(() => {
+  console.log('[TG Export] Bridge script loaded with IndexedDB');
+}).catch(err => {
+  console.error('[TG Export] Failed to init DB:', err);
+});

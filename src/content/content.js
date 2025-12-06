@@ -5,7 +5,32 @@
 
 (function() {
   const PROGRESSIVE_URL_PATTERN = /\/a\/progressive\/document(\d+)/;
+  const STREAM_URL_PATTERN = /\/k\/stream\/(.+)$/;
   const CHUNK_SIZE = 512 * 1024; // 512KB chunks (smaller to avoid message limits)
+
+  // Extract document ID from URL (supports both patterns)
+  function extractDocIdFromUrl(url) {
+    // Pattern 1: /a/progressive/document{ID}
+    const progressiveMatch = url.match(PROGRESSIVE_URL_PATTERN);
+    if (progressiveMatch) {
+      return progressiveMatch[1];
+    }
+
+    // Pattern 2: /k/stream/{JSON}
+    const streamMatch = url.match(STREAM_URL_PATTERN);
+    if (streamMatch) {
+      try {
+        const params = JSON.parse(decodeURIComponent(streamMatch[1]));
+        if (params.location && params.location.id) {
+          return params.location.id;
+        }
+      } catch (e) {
+        console.debug('[TG Export] Failed to parse stream URL');
+      }
+    }
+
+    return null;
+  }
 
   // Intercept fetch to capture video responses
   const originalFetch = window.fetch;
@@ -14,9 +39,12 @@
 
     try {
       const url = args[0]?.url || args[0];
-      if (typeof url === 'string' && PROGRESSIVE_URL_PATTERN.test(url)) {
-        const clone = response.clone();
-        processVideoResponse(url, clone);
+      if (typeof url === 'string') {
+        const documentId = extractDocIdFromUrl(url);
+        if (documentId) {
+          const clone = response.clone();
+          processVideoResponse(documentId, clone);
+        }
       }
     } catch (e) {
       console.debug('[TG Export] Error processing fetch:', e);
@@ -25,11 +53,7 @@
     return response;
   };
 
-  async function processVideoResponse(url, response) {
-    const match = url.match(PROGRESSIVE_URL_PATTERN);
-    if (!match) return;
-
-    const documentId = match[1];
+  async function processVideoResponse(documentId, response) {
     const contentRange = response.headers.get('content-range');
 
     if (!contentRange) return;
@@ -58,17 +82,24 @@
 
   // Listen for manual fetch requests from the bridge
   window.addEventListener('tg-manual-fetch', async (event) => {
-    const { documentId, requestId } = event.detail;
-    console.log('[TG Export] Manual fetch requested:', documentId);
+    const { documentId, streamParams, requestId } = event.detail;
+    console.log('[TG Export] Manual fetch requested:', documentId, streamParams ? '(with stream params)' : '');
 
-    const baseUrl = `https://web.telegram.org/a/progressive/document${documentId}`;
+    // Use stream URL if we have full params, otherwise fall back to progressive
+    const baseUrl = streamParams
+      ? `https://web.telegram.org/k/stream/${encodeURIComponent(JSON.stringify(streamParams))}`
+      : `https://web.telegram.org/a/progressive/document${documentId}`;
+
+    console.log('[TG Export] Base URL:', baseUrl);
 
     try {
       // First request to get total size
+      console.log('[TG Export] Making initial range request...');
       const headResponse = await originalFetch(baseUrl, {
         headers: { 'Range': 'bytes=0-0' },
         credentials: 'include'
       });
+      console.log('[TG Export] Initial response status:', headResponse.status);
 
       if (!headResponse.ok && headResponse.status !== 206) {
         window.dispatchEvent(new CustomEvent('tg-fetch-result', {
@@ -124,9 +155,11 @@
         }
 
         const arrayBuffer = await response.arrayBuffer();
-        const actualEnd = start + arrayBuffer.byteLength - 1;
+        const chunkSize = arrayBuffer.byteLength; // Capture size BEFORE transfer
+        const actualEnd = start + chunkSize - 1;
 
         // Send chunk via postMessage (uses transferable, avoids copying)
+        // Note: arrayBuffer becomes detached after this, so we captured size above
         window.postMessage({
           type: 'TG_VIDEO_CHUNK',
           documentId,
@@ -136,7 +169,7 @@
           data: arrayBuffer
         }, '*', [arrayBuffer]);
 
-        downloaded += arrayBuffer.byteLength;
+        downloaded += chunkSize; // Use captured size, not arrayBuffer.byteLength
 
         // Small delay to let UI update
         await new Promise(r => setTimeout(r, 10));
@@ -149,8 +182,11 @@
 
     } catch (err) {
       console.error('[TG Export] Fetch error:', err);
+      console.error('[TG Export] Error name:', err.name);
+      console.error('[TG Export] Error stack:', err.stack);
+      console.error('[TG Export] URL attempted:', baseUrl);
       window.dispatchEvent(new CustomEvent('tg-fetch-result', {
-        detail: { requestId, error: err.message }
+        detail: { requestId, error: `${err.name}: ${err.message}` }
       }));
     }
   });

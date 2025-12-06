@@ -10,6 +10,9 @@ const urlInput = document.getElementById('url-input');
 const fetchBtn = document.getElementById('fetch-btn');
 const fetchStatus = document.getElementById('fetch-status');
 
+// Polling interval for progress updates
+let pollInterval = null;
+
 // Format bytes to human readable
 function formatBytes(bytes) {
   if (bytes === 0) return '0 B';
@@ -37,14 +40,14 @@ function renderVideos(videos) {
         <li class="video-item" data-id="${video.documentId}">
           <div class="video-info">
             <span class="video-id">${video.documentId.slice(0, 8)}...</span>
-            <span class="video-size">${formatBytes(video.totalSize)}</span>
+            <span class="video-size">${formatBytes(video.totalSize || 0)}</span>
           </div>
           <div class="progress-bar">
-            <div class="progress-fill" style="width: ${video.progress}%"></div>
+            <div class="progress-fill" style="width: ${video.progress || 0}%"></div>
           </div>
           <div class="video-actions">
             <button class="btn-danger delete-btn" title="Delete">✕</button>
-            <button class="btn-primary export-btn" ${video.progress < 100 ? 'disabled' : ''}>
+            <button class="btn-primary export-btn" ${(video.progress || 0) < 100 ? 'disabled' : ''}>
               Export
             </button>
           </div>
@@ -81,12 +84,30 @@ async function updateStorageInfo() {
 
 // Load and render videos
 async function loadVideos() {
-  const videos = await chrome.runtime.sendMessage({ type: 'GET_VIDEOS' });
-  renderVideos(videos);
-  updateStorageInfo();
+  try {
+    const videos = await chrome.runtime.sendMessage({ type: 'GET_VIDEOS' });
+    renderVideos(videos || []);
+    updateStorageInfo();
+  } catch (err) {
+    console.error('Error loading videos:', err);
+  }
 }
 
-// Export a video
+// Start polling for updates
+function startPolling() {
+  if (pollInterval) return;
+  pollInterval = setInterval(loadVideos, 500); // Poll every 500ms
+}
+
+// Stop polling
+function stopPolling() {
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+}
+
+// Export a video - triggers download from the Telegram tab
 async function exportVideo(documentId) {
   const btn = videoListEl.querySelector(`[data-id="${documentId}"] .export-btn`);
   const originalText = btn.textContent;
@@ -95,31 +116,18 @@ async function exportVideo(documentId) {
 
   try {
     const response = await chrome.runtime.sendMessage({
-      type: 'GET_VIDEO_DATA',
+      type: 'EXPORT_VIDEO',
       documentId
     });
 
     if (response.error) {
       alert(`Export failed: ${response.error}`);
-      return;
     }
-
-    // Create blob and download
-    const uint8Array = new Uint8Array(response.data);
-    const blob = new Blob([uint8Array], { type: 'video/mp4' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `telegram-video-${documentId.slice(0, 8)}.mp4`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Download is triggered from the Telegram tab, so no need to handle blob here
 
   } catch (err) {
     console.error('Export error:', err);
-    alert('Export failed. Check console for details.');
+    alert('Export failed: ' + err.message);
   } finally {
     btn.textContent = originalText;
     btn.disabled = false;
@@ -135,19 +143,36 @@ async function deleteVideo(documentId) {
   loadVideos();
 }
 
-// Extract document ID from URL or raw ID
-function extractDocumentId(input) {
+// Parse input - returns { documentId, streamParams? } or null
+function parseInput(input) {
   input = input.trim();
 
-  // Check if it's a full URL
-  const urlMatch = input.match(/\/document(\d+)/);
-  if (urlMatch) {
-    return urlMatch[1];
+  // Pattern 1: /a/progressive/document{ID}
+  const progressiveMatch = input.match(/\/document(\d+)/);
+  if (progressiveMatch) {
+    return { documentId: progressiveMatch[1] };
   }
 
-  // Check if it's just a number
+  // Pattern 2: /k/stream/{JSON} - full stream URL with auth
+  const streamMatch = input.match(/\/k\/stream\/(.+)$/);
+  if (streamMatch) {
+    try {
+      const jsonStr = decodeURIComponent(streamMatch[1]);
+      const params = JSON.parse(jsonStr);
+      if (params.location && params.location.id) {
+        return {
+          documentId: params.location.id,
+          streamParams: params
+        };
+      }
+    } catch (e) {
+      console.error('Failed to parse stream URL:', e);
+    }
+  }
+
+  // Pattern 3: Raw document ID
   if (/^\d+$/.test(input)) {
-    return input;
+    return { documentId: input };
   }
 
   return null;
@@ -161,20 +186,28 @@ async function manualFetch() {
     return;
   }
 
-  const documentId = extractDocumentId(input);
-  if (!documentId) {
+  const parsed = parseInput(input);
+  if (!parsed) {
     setFetchStatus('Invalid URL or document ID', 'error');
     return;
   }
 
+  const { documentId, streamParams } = parsed;
+
   fetchBtn.disabled = true;
   fetchBtn.textContent = 'Fetching...';
-  setFetchStatus(`Fetching document ${documentId.slice(0, 8)}...`, '');
+
+  const displayName = streamParams?.fileName || `${documentId.slice(0, 8)}...`;
+  setFetchStatus(`Fetching ${displayName}`, '');
+
+  // Start polling for progress updates
+  startPolling();
 
   try {
     const response = await chrome.runtime.sendMessage({
       type: 'MANUAL_FETCH',
-      documentId
+      documentId,
+      streamParams // Pass full stream params if available
     });
 
     if (response.error) {
@@ -182,7 +215,6 @@ async function manualFetch() {
     } else {
       setFetchStatus(`Downloaded ${formatBytes(response.size)}`, 'success');
       urlInput.value = '';
-      loadVideos();
     }
   } catch (err) {
     console.error('Fetch error:', err);
@@ -190,6 +222,9 @@ async function manualFetch() {
   } finally {
     fetchBtn.disabled = false;
     fetchBtn.textContent = 'Fetch';
+    // Stop polling and do final refresh
+    stopPolling();
+    loadVideos();
   }
 }
 
@@ -219,6 +254,9 @@ chrome.runtime.onMessage.addListener((message) => {
     loadVideos();
   }
 });
+
+// Cleanup on popup close
+window.addEventListener('unload', stopPolling);
 
 // Initial load
 loadVideos();
