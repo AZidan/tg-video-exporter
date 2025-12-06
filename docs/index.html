@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TG Video Export - Export Telegram Videos with One Click</title>
+
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Free Chrome extension to export videos from Telegram Web. Auto-detect videos, download with one click, and save as MP4. No data leaves your browser.">
+  <meta name="keywords" content="telegram video export, telegram video download, telegram web, chrome extension, save telegram videos, mp4 export">
+  <meta name="author" content="TG Video Export">
+  <meta name="robots" content="index, follow">
+
+  <!-- Open Graph / Social Media -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TG Video Export - Export Telegram Videos with One Click">
+  <meta property="og:description" content="Free Chrome extension to export videos from Telegram Web. Auto-detect, download, and save as MP4.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta property="og:url" content="">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TG Video Export - Export Telegram Videos with One Click">
+  <meta name="twitter:description" content="Free Chrome extension to export videos from Telegram Web. Auto-detect, download, and save as MP4.">
+  <meta name="twitter:image" content="assets/og-image.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/icon48.png">
+
+  <!-- Schema.org Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TG Video Export",
+    "description": "Chrome extension to export videos from Telegram Web",
+    "applicationCategory": "BrowserExtension",
+    "operatingSystem": "Chrome",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "5",
+      "ratingCount": "1"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <nav class="nav container">
+      <a href="#" class="logo">
+        <img src="../icons/icon48.png" alt="TG Video Export" width="32" height="32">
+        <span>TG Video Export</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/AZidan/tg-video-exporter" target="_blank" rel="noopener" class="github-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <h1>Export Telegram Videos with One Click</h1>
+      <p class="hero-subtitle">
+        Free Chrome extension that automatically detects videos on Telegram Web
+        and lets you download them as MP4 files. No servers, no data collection —
+        everything happens in your browser.
+      </p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 3.953A7.5 7.5 0 0 1 12 4.5a7.5 7.5 0 0 1 5.415 2.295l3.953-3.953A11.95 11.95 0 0 0 12 0zm0 19.5a7.5 7.5 0 0 1-5.415-2.295l-3.953 3.953A11.95 11.95 0 0 0 12 24c3.79 0 7.169-1.757 9.368-4.501l-3.953-3.953A7.5 7.5 0 0 1 12 19.5zM4.5 12a7.5 7.5 0 0 1 2.295-5.415L2.842 2.632A11.95 11.95 0 0 0 0 12c0 3.79 1.757 7.169 4.501 9.368l3.953-3.953A7.5 7.5 0 0 1 4.5 12zm19.5 0c0-3.79-1.757-7.169-4.501-9.368l-3.953 3.953A7.5 7.5 0 0 1 19.5 12a7.5 7.5 0 0 1-2.295 5.415l3.953 3.953A11.95 11.95 0 0 0 24 12z"/></svg>
+          Add to Chrome — It's Free
+        </a>
+        <a href="https://github.com/AZidan/tg-video-exporter" target="_blank" rel="noopener" class="btn btn-secondary">
+          View on GitHub
+        </a>
+      </div>
+      <p class="hero-note">Works with Chrome, Edge, Brave, and other Chromium browsers</p>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="features">
+    <div class="container">
+      <h2>Features</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          </div>
+          <h3>Auto-Detect Videos</h3>
+          <p>Videos are automatically detected when you play them on Telegram Web. No need to copy URLs or find hidden links.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <h3>One-Click Download</h3>
+          <p>Click the Download button to fetch the complete video. Watch progress in real-time as chunks are downloaded.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
+          </div>
+          <h3>Export as MP4</h3>
+          <p>Save completed videos as standard MP4 files. Play them anywhere, share them, or keep them in your archive.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section id="how-it-works" class="how-it-works">
+    <div class="container">
+      <h2>How It Works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Install the Extension</h3>
+          <p>Add TG Video Export to Chrome from the Web Store or load it manually from GitHub.</p>
+        </div>
+        <div class="step-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Play a Video</h3>
+          <p>Open <a href="https://web.telegram.org" target="_blank" rel="noopener">web.telegram.org</a> and play any video. The extension detects it automatically.</p>
+        </div>
+        <div class="step-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Download & Export</h3>
+          <p>Click Download, wait for completion, then Export to save your video as an MP4 file.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy Section -->
+  <section class="privacy">
+    <div class="container">
+      <div class="privacy-content">
+        <div class="privacy-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div class="privacy-text">
+          <h2>Privacy First</h2>
+          <p>
+            Your videos never leave your browser. The extension works entirely locally —
+            no servers, no uploads, no tracking. Video data is stored temporarily in your
+            browser's IndexedDB and cleared when you delete videos from the list.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Installation Section -->
+  <section id="install" class="install">
+    <div class="container">
+      <h2>Installation</h2>
+      <div class="install-options">
+        <div class="install-option">
+          <div class="install-icon chrome-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 3.953A7.5 7.5 0 0 1 12 4.5a7.5 7.5 0 0 1 5.415 2.295l3.953-3.953A11.95 11.95 0 0 0 12 0zm0 19.5a7.5 7.5 0 0 1-5.415-2.295l-3.953 3.953A11.95 11.95 0 0 0 12 24c3.79 0 7.169-1.757 9.368-4.501l-3.953-3.953A7.5 7.5 0 0 1 12 19.5zM4.5 12a7.5 7.5 0 0 1 2.295-5.415L2.842 2.632A11.95 11.95 0 0 0 0 12c0 3.79 1.757 7.169 4.501 9.368l3.953-3.953A7.5 7.5 0 0 1 4.5 12zm19.5 0c0-3.79-1.757-7.169-4.501-9.368l-3.953 3.953A7.5 7.5 0 0 1 19.5 12a7.5 7.5 0 0 1-2.295 5.415l3.953 3.953A11.95 11.95 0 0 0 24 12z"/></svg>
+          </div>
+          <h3>Chrome Web Store</h3>
+          <p>Install directly from the Chrome Web Store for automatic updates.</p>
+          <a href="#" class="btn btn-primary btn-install">Coming Soon</a>
+        </div>
+        <div class="install-option">
+          <div class="install-icon github-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          </div>
+          <h3>Manual Install from GitHub</h3>
+          <p>Download the latest release and load it as an unpacked extension.</p>
+          <a href="https://github.com/AZidan/tg-video-exporter/releases" target="_blank" rel="noopener" class="btn btn-secondary btn-install">Download from GitHub</a>
+        </div>
+      </div>
+      <details class="install-instructions">
+        <summary>Manual Installation Instructions</summary>
+        <ol>
+          <li>Download the latest <code>.zip</code> file from <a href="https://github.com/AZidan/tg-video-exporter/releases" target="_blank" rel="noopener">GitHub Releases</a></li>
+          <li>Extract the zip file to a folder on your computer</li>
+          <li>Open Chrome and go to <code>chrome://extensions</code></li>
+          <li>Enable <strong>Developer mode</strong> (toggle in top-right corner)</li>
+          <li>Click <strong>Load unpacked</strong> and select the extracted folder</li>
+          <li>The extension icon should appear in your toolbar</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="faq">
+    <div class="container">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is this extension free?</summary>
+          <p>Yes, completely free and open source. You can view the source code on GitHub and even contribute improvements.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does it work with the Telegram desktop app?</summary>
+          <p>No, this extension only works with Telegram Web (web.telegram.org) in your browser. It intercepts video streams that Telegram Web loads.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Are my videos uploaded anywhere?</summary>
+          <p>No. All processing happens locally in your browser. Videos are stored temporarily in IndexedDB until you export or delete them. Nothing is sent to any server.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does the download take a while?</summary>
+          <p>The extension downloads videos in chunks from Telegram's servers, just like the web player does. Large videos take longer. You can watch the progress in the extension popup.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What browsers are supported?</summary>
+          <p>Chrome, Edge, Brave, Arc, and any other Chromium-based browser that supports Manifest V3 extensions.</p>
+        </details>
+        <details class="faq-item">
+          <summary>The extension isn't detecting my video. What should I do?</summary>
+          <p>Make sure you're on web.telegram.org (not the K version). Try refreshing the page and playing the video again. If issues persist, check the GitHub issues page.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Support Section -->
+  <section class="support">
+    <div class="container">
+      <h2>Support This Project</h2>
+      <p>If this extension saved you time, consider buying me a coffee. It helps keep the project maintained and updated.</p>
+      <a href="https://ko-fi.com/aztoolbox" target="_blank" rel="noopener" class="kofi-button">
+        <img src="https://storage.ko-fi.com/cdn/cup-border.png" alt="Ko-fi" width="24" height="24">
+        Support on Ko-fi
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <img src="../icons/icon48.png" alt="TG Video Export" width="24" height="24">
+          <span>TG Video Export</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/AZidan/tg-video-exporter" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/AZidan/tg-video-exporter/issues" target="_blank" rel="noopener">Report Issue</a>
+          <a href="https://github.com/AZidan/tg-video-exporter/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
+      </div>
+      <p class="footer-note">
+        Not affiliated with Telegram. This is an independent open-source project.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
