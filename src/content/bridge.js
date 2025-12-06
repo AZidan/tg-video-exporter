@@ -39,8 +39,15 @@ async function initDB() {
   });
 }
 
-// Save video metadata
-async function saveVideoMeta(documentId, totalSize) {
+// Video status enum
+const VideoStatus = {
+  DETECTED: 'detected',
+  DOWNLOADING: 'downloading',
+  COMPLETE: 'complete'
+};
+
+// Save video metadata (for detected videos, before downloading starts)
+async function saveVideoMeta(documentId, totalSize, options = {}) {
   await initDB();
 
   return new Promise((resolve, reject) => {
@@ -52,12 +59,29 @@ async function saveVideoMeta(documentId, totalSize) {
       const existing = getRequest.result;
       const video = existing || {
         documentId,
-        totalSize,
+        totalSize: totalSize || 0,
+        status: VideoStatus.DETECTED,
         createdAt: Date.now()
       };
 
-      if (!existing) {
+      // Update totalSize if provided and not already set
+      if (totalSize && (!existing || !existing.totalSize)) {
         video.totalSize = totalSize;
+      }
+
+      // Update status if provided
+      if (options.status) {
+        video.status = options.status;
+      }
+
+      // Store stream params if provided
+      if (options.streamParams) {
+        video.streamParams = options.streamParams;
+      }
+
+      // Store URL if provided
+      if (options.url) {
+        video.url = options.url;
       }
 
       store.put(video);
@@ -89,7 +113,7 @@ async function saveChunk(documentId, start, end, data) {
   });
 }
 
-// Get all videos with progress
+// Get all videos with progress and computed status
 async function getAllVideos() {
   await initDB();
 
@@ -115,6 +139,15 @@ async function getAllVideos() {
         video.progress = video.totalSize > 0
           ? Math.round((video.bytesDownloaded / video.totalSize) * 100)
           : 0;
+
+        // Compute effective status based on progress
+        if (video.progress >= 100) {
+          video.status = VideoStatus.COMPLETE;
+        } else if (video.bytesDownloaded > 0 || video.status === VideoStatus.DOWNLOADING) {
+          video.status = VideoStatus.DOWNLOADING;
+        } else {
+          video.status = video.status || VideoStatus.DETECTED;
+        }
       }
       resolve(videos);
     };
@@ -281,11 +314,39 @@ async function getStorageUsed() {
 window.addEventListener('message', async (event) => {
   if (event.source !== window) return;
 
-  const { type, documentId, start, end, total, totalSize, data } = event.data;
+  const { type, documentId, start, end, total, totalSize, data, streamParams, url } = event.data;
+
+  // Handle detected video (just save metadata, don't start downloading)
+  if (type === 'TG_VIDEO_DETECTED') {
+    try {
+      // Check if video already exists and is complete or downloading
+      const existingVideos = await getAllVideos();
+      const existing = existingVideos.find(v => v.documentId === documentId);
+
+      if (existing && existing.status === VideoStatus.COMPLETE) {
+        console.log('[TG Export Bridge] Video already complete, skipping:', documentId);
+        return;
+      }
+
+      if (existing && existing.status === VideoStatus.DOWNLOADING) {
+        console.log('[TG Export Bridge] Video already downloading, skipping:', documentId);
+        return;
+      }
+
+      console.log('[TG Export Bridge] Video detected:', documentId);
+      await saveVideoMeta(documentId, null, {
+        status: VideoStatus.DETECTED,
+        streamParams,
+        url
+      });
+    } catch (err) {
+      console.error('[TG Export Bridge] Error saving detected video:', err);
+    }
+  }
 
   if (type === 'TG_VIDEO_META') {
     try {
-      await saveVideoMeta(documentId, totalSize);
+      await saveVideoMeta(documentId, totalSize, { status: VideoStatus.DOWNLOADING });
     } catch (err) {
       console.error('[TG Export Bridge] Error saving meta:', err);
     }
@@ -293,7 +354,7 @@ window.addEventListener('message', async (event) => {
 
   if (type === 'TG_VIDEO_CHUNK') {
     try {
-      await saveVideoMeta(documentId, total);
+      await saveVideoMeta(documentId, total, { status: VideoStatus.DOWNLOADING });
       await saveChunk(documentId, start, end, data);
       console.log('[TG Export Bridge] Saved chunk:', documentId, `${start}-${end}`);
     } catch (err) {
@@ -347,9 +408,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  // Handle auto-detected video from webRequest API
+  // Start downloading a detected video
+  if (message.type === 'BRIDGE_START_DOWNLOAD') {
+    const { documentId } = message;
+    console.log('[TG Export Bridge] Starting download for:', documentId);
+
+    // Get video info to retrieve streamParams
+    getAllVideos().then(videos => {
+      const video = videos.find(v => v.documentId === documentId);
+      if (!video) {
+        sendResponse({ error: 'Video not found' });
+        return;
+      }
+
+      if (video.status === VideoStatus.COMPLETE) {
+        sendResponse({ error: 'Video already downloaded' });
+        return;
+      }
+
+      // Trigger fetch via content script
+      const requestId = 'download-' + Date.now().toString();
+      pendingFetches.set(requestId, sendResponse);
+
+      window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
+        detail: {
+          documentId,
+          streamParams: video.streamParams,
+          requestId
+        }
+      }));
+    }).catch(err => sendResponse({ error: err.message }));
+
+    return true;
+  }
+
+  // Handle auto-detected video from webRequest API (no longer used, but keep for compatibility)
   if (message.type === 'VIDEO_DETECTED') {
-    console.log('[TG Export Bridge] Video detected:', message.documentId);
+    console.log('[TG Export Bridge] Video detected via webRequest:', message.documentId);
 
     // Check if we already have this video
     getAllVideos().then(videos => {

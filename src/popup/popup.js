@@ -22,34 +22,70 @@ function formatBytes(bytes) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
+// Get action button based on video status
+function getActionButton(video) {
+  const status = video.status || 'detected';
+  const progress = video.progress || 0;
+
+  switch (status) {
+    case 'detected':
+      return `<button class="btn-primary download-btn">Download</button>`;
+    case 'downloading':
+      return `<button class="btn-secondary" disabled>${progress}%</button>`;
+    case 'complete':
+      return `<button class="btn-primary export-btn">Export</button>`;
+    default:
+      return `<button class="btn-primary download-btn">Download</button>`;
+  }
+}
+
+// Get status label
+function getStatusLabel(video) {
+  const status = video.status || 'detected';
+  switch (status) {
+    case 'detected':
+      return '<span class="status-label status-detected">Ready</span>';
+    case 'downloading':
+      return '<span class="status-label status-downloading">Downloading</span>';
+    case 'complete':
+      return '<span class="status-label status-complete">Complete</span>';
+    default:
+      return '';
+  }
+}
+
 // Render the video list
 function renderVideos(videos) {
   if (!videos || videos.length === 0) {
-    videoListEl.innerHTML = '<p class="empty-state">No videos captured yet</p>';
+    videoListEl.innerHTML = '<p class="empty-state">No videos detected yet. Play a video in Telegram to detect it.</p>';
     statusDot.classList.add('hidden');
     return;
   }
 
-  // Show status dot if any video is incomplete
-  const hasIncomplete = videos.some(v => v.progress < 100);
-  statusDot.classList.toggle('hidden', !hasIncomplete);
+  // Show status dot if any video is downloading
+  const hasDownloading = videos.some(v => v.status === 'downloading');
+  statusDot.classList.toggle('hidden', !hasDownloading);
 
   const html = `
     <ul class="video-list">
       ${videos.map(video => `
-        <li class="video-item" data-id="${video.documentId}">
+        <li class="video-item ${video.status || 'detected'}" data-id="${video.documentId}">
           <div class="video-info">
             <span class="video-id">${video.documentId.slice(0, 8)}...</span>
-            <span class="video-size">${formatBytes(video.totalSize || 0)}</span>
+            ${getStatusLabel(video)}
           </div>
-          <div class="progress-bar">
-            <div class="progress-fill" style="width: ${video.progress || 0}%"></div>
+          <div class="video-meta">
+            <span class="video-size">${video.totalSize ? formatBytes(video.totalSize) : 'Unknown size'}</span>
+            ${video.status === 'downloading' ? `<span class="video-progress">${video.progress || 0}%</span>` : ''}
           </div>
+          ${video.status === 'downloading' ? `
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${video.progress || 0}%"></div>
+            </div>
+          ` : ''}
           <div class="video-actions">
             <button class="btn-danger delete-btn" title="Delete">✕</button>
-            <button class="btn-primary export-btn" ${(video.progress || 0) < 100 ? 'disabled' : ''}>
-              Export
-            </button>
+            ${getActionButton(video)}
           </div>
         </li>
       `).join('')}
@@ -58,7 +94,7 @@ function renderVideos(videos) {
 
   videoListEl.innerHTML = html;
 
-  // Add event listeners
+  // Add event listeners for export buttons
   videoListEl.querySelectorAll('.export-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const item = e.target.closest('.video-item');
@@ -66,6 +102,15 @@ function renderVideos(videos) {
     });
   });
 
+  // Add event listeners for download buttons
+  videoListEl.querySelectorAll('.download-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const item = e.target.closest('.video-item');
+      startDownload(item.dataset.id);
+    });
+  });
+
+  // Add event listeners for delete buttons
   videoListEl.querySelectorAll('.delete-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const item = e.target.closest('.video-item');
@@ -112,6 +157,42 @@ function stopPolling() {
   if (pollInterval) {
     clearInterval(pollInterval);
     pollInterval = null;
+  }
+}
+
+// Start downloading a detected video
+async function startDownload(documentId) {
+  const btn = videoListEl.querySelector(`[data-id="${documentId}"] .download-btn`);
+  if (btn) {
+    btn.textContent = 'Starting...';
+    btn.disabled = true;
+  }
+
+  // Start polling for progress
+  startPolling();
+
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: 'START_DOWNLOAD',
+      documentId
+    });
+
+    if (response.error) {
+      alert(`Download failed: ${response.error}`);
+      if (btn) {
+        btn.textContent = 'Download';
+        btn.disabled = false;
+      }
+    }
+    // Polling will update the UI as download progresses
+
+  } catch (err) {
+    console.error('Download error:', err);
+    alert('Download failed: ' + err.message);
+    if (btn) {
+      btn.textContent = 'Download';
+      btn.disabled = false;
+    }
   }
 }
 

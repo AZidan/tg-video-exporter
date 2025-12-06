@@ -143,6 +143,9 @@ async function handleMessage(message) {
     case 'GET_VIDEOS':
       return sendToBridge('BRIDGE_GET_VIDEOS');
 
+    case 'START_DOWNLOAD':
+      return sendToBridge('BRIDGE_START_DOWNLOAD', { documentId: message.documentId });
+
     case 'EXPORT_VIDEO':
       return sendToBridge('BRIDGE_EXPORT_VIDEO', { documentId: message.documentId });
 

@@ -283,9 +283,6 @@
 
   const monitoredVideos = new WeakSet();
 
-  // Track videos we've already started fetching
-  const fetchingVideos = new Set();
-
   function monitorVideo(video) {
     if (monitoredVideos.has(video)) return;
     monitoredVideos.add(video);
@@ -317,6 +314,9 @@
     });
   }
 
+  // Track videos we've already detected
+  const detectedVideos = new Set();
+
   function tryAutoFetch(url) {
     // Extract document ID - check both progressive and stream URL patterns
     let documentId = null;
@@ -347,24 +347,22 @@
 
     if (!documentId) return;
 
-    // Don't fetch the same video twice
-    if (fetchingVideos.has(documentId)) {
-      console.log('[TG Export] Already fetching:', documentId);
+    // Don't detect the same video twice
+    if (detectedVideos.has(documentId)) {
+      console.log('[TG Export] Already detected:', documentId);
       return;
     }
 
-    console.log('[TG Export] Auto-fetch triggered for:', documentId, streamParams ? '(with stream params)' : '');
-    fetchingVideos.add(documentId);
+    console.log('[TG Export] Video detected:', documentId, streamParams ? '(with stream params)' : '');
+    detectedVideos.add(documentId);
 
-    // Dispatch event to trigger the fetch (same as manual fetch)
-    const requestId = 'auto-' + Date.now().toString();
-    window.dispatchEvent(new CustomEvent('tg-manual-fetch', {
-      detail: {
-        documentId,
-        streamParams,
-        requestId
-      }
-    }));
+    // Notify bridge about detected video (just save metadata, don't start downloading)
+    window.postMessage({
+      type: 'TG_VIDEO_DETECTED',
+      documentId,
+      streamParams,
+      url
+    }, '*');
   }
 
   // Start observing when DOM is ready
