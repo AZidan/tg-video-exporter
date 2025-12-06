@@ -1,0 +1,195 @@
+component: ExtensionPopup
+description: "Minimal Chrome extension popup for Telegram video export"
+width: 320px
+min_height: 200px
+max_height: 500px
+
+theme:
+  # Uses CSS color-scheme to auto-adapt to Chrome's light/dark mode
+  color_scheme: "light dark"
+
+  colors:
+    # Light mode (default)
+    background: "light-dark(#ffffff, #1f1f1f)"
+    surface: "light-dark(#f5f5f5, #2d2d2d)"
+    primary: "#1a73e8"  # Chrome blue
+    primary_hover: "light-dark(#1557b0, #4a9ff0)"
+    text: "light-dark(#202124, #e8eaed)"
+    text_secondary: "light-dark(#5f6368, #9aa0a6)"
+    success: "#34a853"  # Chrome green
+    border: "light-dark(#dadce0, #3c4043)"
+
+  typography:
+    font_family: "system-ui, -apple-system, sans-serif"
+    font_size_sm: "12px"
+    font_size_base: "14px"
+    font_size_lg: "16px"
+
+  spacing:
+    xs: "4px"
+    sm: "8px"
+    md: "12px"
+    lg: "16px"
+
+  border_radius: "6px"
+
+layout:
+  type: vertical_stack
+  padding: lg
+  gap: md
+
+  children:
+    - component: Header
+      layout:
+        type: horizontal_stack
+        justify: space_between
+        align: center
+      children:
+        - component: Title
+          element: h1
+          text: "TG Video Export"
+          style:
+            font_size: font_size_lg
+            font_weight: 600
+            color: text
+            margin: 0
+
+        - component: StatusIndicator
+          element: span
+          conditional:
+            when: capturing
+            show:
+              type: dot
+              color: success
+              size: 8px
+              animation: pulse
+
+    - component: VideoList
+      element: div
+      style:
+        flex: 1
+        overflow_y: auto
+        max_height: 300px
+
+      states:
+        empty:
+          component: EmptyState
+          element: p
+          text: "Play a video on Telegram Web to capture"
+          style:
+            color: text_secondary
+            text_align: center
+            padding: lg
+
+        has_videos:
+          component: VideoItems
+          element: ul
+          style:
+            list_style: none
+            padding: 0
+            margin: 0
+
+          children:
+            - component: VideoItem
+              element: li
+              repeat: videos
+              style:
+                background: surface
+                border_radius: border_radius
+                padding: sm md
+                margin_bottom: sm
+
+              layout:
+                type: vertical_stack
+                gap: xs
+
+              children:
+                - component: VideoInfo
+                  layout:
+                    type: horizontal_stack
+                    justify: space_between
+                    align: center
+                  children:
+                    - component: VideoId
+                      element: span
+                      text: "{{video.shortId}}"  # First 8 chars of doc ID
+                      style:
+                        font_size: font_size_sm
+                        color: text
+                        font_family: monospace
+
+                    - component: VideoSize
+                      element: span
+                      text: "{{video.size}}"  # e.g., "12.4 MB"
+                      style:
+                        font_size: font_size_sm
+                        color: text_secondary
+
+                - component: ProgressBar
+                  element: div
+                  style:
+                    height: 3px
+                    background: border
+                    border_radius: 2px
+                    overflow: hidden
+                  children:
+                    - component: ProgressFill
+                      element: div
+                      style:
+                        height: 100%
+                        background: primary
+                        width: "{{video.progress}}%"
+                        transition: "width 0.2s ease"
+
+                - component: VideoActions
+                  layout:
+                    type: horizontal_stack
+                    justify: flex_end
+                    gap: sm
+                  children:
+                    - component: ExportButton
+                      element: button
+                      text: "Export"
+                      disabled: "{{video.progress < 100}}"
+                      style:
+                        background: primary
+                        color: text
+                        border: none
+                        padding: "xs sm"
+                        border_radius: border_radius
+                        font_size: font_size_sm
+                        cursor: pointer
+                        opacity: "{{video.progress < 100 ? 0.5 : 1}}"
+                      hover:
+                        background: primary_hover
+
+    - component: Footer
+      layout:
+        type: horizontal_stack
+        justify: space_between
+        align: center
+      style:
+        border_top: "1px solid {{border}}"
+        padding_top: md
+      children:
+        - component: StorageInfo
+          element: span
+          text: "{{totalSize}} used"
+          style:
+            font_size: font_size_sm
+            color: text_secondary
+
+        - component: ClearButton
+          element: button
+          text: "Clear All"
+          style:
+            background: transparent
+            color: text_secondary
+            border: "1px solid {{border}}"
+            padding: "xs sm"
+            border_radius: border_radius
+            font_size: font_size_sm
+            cursor: pointer
+          hover:
+            border_color: text_secondary
+            color: text

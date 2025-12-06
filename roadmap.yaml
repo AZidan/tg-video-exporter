@@ -1,0 +1,95 @@
+project: Telegram Video Exporter
+version: "0.1.0"
+status: planning
+
+epics:
+  - id: E1
+    name: "Core Video Capture"
+    description: "Capture and store video segments from Telegram Web"
+    priority: P0
+    features:
+      - id: F1.1
+        name: "Network Request Interception"
+        description: "Intercept video segment requests from Telegram Web"
+        status: planned
+        user_stories:
+          - "As a user, I want the extension to automatically detect video segments"
+          - "As a user, I want to see when video capture is active"
+
+      - id: F1.2
+        name: "Segment Storage"
+        description: "Store captured segments in IndexedDB"
+        status: planned
+        user_stories:
+          - "As a user, I want segments stored until I export them"
+          - "As a user, I want to see storage usage"
+
+  - id: E2
+    name: "Video Assembly"
+    description: "Concatenate segments into complete videos"
+    priority: P0
+    features:
+      - id: F2.1
+        name: "Segment Ordering"
+        description: "Determine correct order of video segments"
+        status: planned
+        user_stories:
+          - "As a user, I want segments assembled in correct playback order"
+
+      - id: F2.2
+        name: "Video Concatenation"
+        description: "Merge segments into single video file"
+        status: planned
+        user_stories:
+          - "As a user, I want seamless video without gaps"
+          - "As a user, I want the original video quality preserved"
+
+  - id: E3
+    name: "Export & Download"
+    description: "Export assembled videos as downloadable files"
+    priority: P0
+    features:
+      - id: F3.1
+        name: "Video Export"
+        description: "Download concatenated video as file"
+        status: planned
+        user_stories:
+          - "As a user, I want to download the video to my computer"
+          - "As a user, I want to choose the save location"
+
+  - id: E4
+    name: "User Interface"
+    description: "Extension popup and status indicators"
+    priority: P1
+    features:
+      - id: F4.1
+        name: "Extension Popup"
+        description: "Main UI for managing video exports"
+        status: planned
+        user_stories:
+          - "As a user, I want to see all captured videos"
+          - "As a user, I want to export selected videos"
+          - "As a user, I want to clear captured data"
+
+sprints:
+  - id: S1
+    name: "Foundation"
+    status: planned
+    features: [F1.1, F1.2]
+
+  - id: S2
+    name: "Assembly"
+    status: planned
+    features: [F2.1, F2.2]
+
+  - id: S3
+    name: "Export & UI"
+    status: planned
+    features: [F3.1, F4.1]
+
+milestones:
+  - id: M1
+    name: "MVP"
+    description: "Basic capture, concatenate, and export workflow"
+    sprints: [S1, S2, S3]
+    status: planned

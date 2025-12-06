@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=320">
+  <title>TG Video Export</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>TG Video Export</h1>
+    <span id="status-dot" class="status-dot hidden"></span>
+  </header>
+
+  <section class="fetch-section">
+    <div class="input-row">
+      <input type="text" id="url-input" placeholder="Paste URL or document ID">
+      <button id="fetch-btn" class="btn-primary">Fetch</button>
+    </div>
+    <p id="fetch-status" class="fetch-status"></p>
+  </section>
+
+  <main id="video-list">
+    <p class="empty-state">Play a video on Telegram Web to capture</p>
+  </main>
+
+  <footer>
+    <span id="storage-info">0 B used</span>
+    <button id="clear-all" class="btn-secondary">Clear All</button>
+  </footer>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
